@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إزرع ديلفري - النظام المتكامل</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root { 
+            --primary-color: #ff4757; 
+            --secondary-color: #2ed573; 
+            --dark-color: #2f3542; 
+            --light-color: #f1f2f6; 
+            --blue-color: #1e90ff;
+            --warning-color: #ffa502;
+            --success-color: #2ed573;
+            --danger-color: #ff4757;
+        }
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Cairo', 'Arial', sans-serif; 
+        }
+        body { 
+            background-color: var(--light-color); 
+            color: var(--dark-color); 
+            padding: 10px; 
+        }
+        .container { 
+            max-width: 700px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 20px; 
+            padding: 20px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08); 
+        }
+        .header { 
+            text-align: center; 
+            margin-bottom: 20px; 
+            border-bottom: 2px solid var(--light-color); 
+            padding-bottom: 15px;
+        }
+        .header h2 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            color: var(--primary-color);
+        }
+        .header p {
+            font-size: 12px;
+            color: #999;
+        }
+        .tabs { 
+            display: flex; 
+            justify-content: space-around; 
+            margin-bottom: 20px; 
+            background: var(--light-color); 
+            padding: 5px; 
+            border-radius: 12px; 
+        }
+        .tab-btn { 
+            flex: 1; 
+            padding: 12px; 
+            border: none; 
+            background: transparent; 
+            font-weight: bold; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active { 
+            background: white; 
+            color: var(--primary-color); 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .app-section { 
+            display: none; 
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .app-section.active { 
+            display: block; 
+        }
+        .btn { 
+            width: 100%; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 10px; 
+            font-weight: bold; 
+            color: white; 
+            cursor: pointer; 
+            margin-bottom: 10px; 
+            text-align: center;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        input, textarea, select { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 10px; 
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-family: 'Cairo', 'Arial', sans-serif;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1);
+        }
+        #map { 
+            height: 350px; 
+            width: 100%; 
+            border-radius: 15px; 
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+        .alert {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .alert.show {
+            display: block;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .order-card {
+            background: var(--light-color);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-right: 4px solid var(--primary-color);
+        }
+        .order-card.completed {
+            border-right-color: var(--success-color);
+        }
+        .order-card.pending {
+            border-right-color: var(--warning-color);
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .order-id {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .order-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .order-status.pending {
+            background: var(--warning-color);
+            color: white;
+        }
+        .order-status.in-progress {
+            background: var(--blue-color);
+            color: white;
+        }
+        .order-status.completed {
+            background: var(--success-color);
+            color: white;
+        }
+        .order-details {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-box {
+            background: var(--light-color);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--dark-color);
+        }
+        .location-display {
+            background: var(--light-color);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #666;
+        }
+        .driver-card {
+            background: var(--light-color);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .driver-info {
+            flex: 1;
+        }
+        .driver-name {
+            font-weight: bold;
+            color: var(--dark-color);
+            margin-bottom: 5px;
+        }
+        .driver-phone {
+            font-size: 13px;
+            color: #666;
+        }
+        .driver-rating {
+            color: var(--warning-color);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>🛵 إزرع ديلفري</h2>
+        <p>تطوير: وليد الزعبي</p>
+    </div>
+
+    <div id="globalAlert" class="alert"></div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'customer')">🛍️ زبون</button>
+        <button class="tab-btn" onclick="switchTab(event, 'driver')">📦 عامل</button>
+        <button class="tab-btn" onclick="switchTab(event, 'admin')">👑 إدارة</button>
+    </div>
+
+    <!-- واجهة الزبون -->
+    <div id="customerSection" class="app-section active">
+        <div id="customerAlert" class="alert"></div>
+        
+        <div class="form-group">
+            <label for="customerName">اسمك الكامل</label>
+            <input type="text" id="customerName" placeholder="أدخل اسمك">
+        </div>
+
+        <div class="form-group">
+            <label for="customerPhone">رقم الهاتف</label>
+            <input type="tel" id="customerPhone" placeholder="أدخل رقم الهاتف">
+        </div>
+
+        <div class="form-group">
+            <label for="customerAddress">العنوان التفصيلي</label>
+            <input type="text" id="customerAddress" placeholder="العنوان (شارع، الحي، رقم المنزل)">
+        </div>
+
+        <div id="customerLocation" class="location-display" style="display: none;"></div>
+
+        <div class="form-group">
+            <label for="customerNotes">تفاصيل الطلب</label>
+            <textarea id="customerNotes" rows="3" placeholder="اكتب تفاصيل طلبك هنا..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="deliveryType">نوع التوصيل</label>
+            <select id="deliveryType">
+                <option value="express">توصيل سريع (30 دقيقة) - 15 ريال</option>
+                <option value="standard">توصيل عادي (1-2 ساعة) - 10 ريال</option>
+                <option value="scheduled">توصيل مجدول - 8 ريال</option>
+            </select>
+        </div>
+
+        <button class="btn" style="background:var(--blue-color)" onclick="getConsumerLocation()">
+            <i class="fas fa-map-marker-alt"></i> تحديد موقعي
+        </button>
+        <button class="btn" style="background:var(--primary-color)" onclick="submitCustomerOrder()">
+            <i class="fas fa-paper-plane"></i> إرسال الطلب
+        </button>
+        
+        <div id="orderTracking" style="display: none; margin-top: 20px;">
+            <h3>🔍 تتبع طلبك</h3>
+            <div id="trackingInfo" class="order-card"></div>
+        </div>
+    </div>
+
+    <!-- واجهة العامل -->
+    <div id="driverSection" class="app-section">
+        <div id="driverAlert" class="alert"></div>
+
+        <div id="driverLoginForm">
+            <div class="form-group">
+                <label for="driverName">الاسم الكامل</label>
+                <input type="text" id="driverName" placeholder="أدخل اسمك الكامل">
+            </div>
+
+            <div class="form-group">
+                <label for="driverPhone">رقم الهاتف</label>
+                <input type="tel" id="driverPhone" placeholder="أدخل رقم الهاتف">
+            </div>
+
+            <div class="form-group">
+                <label for="driverEmail">البريد الإلكتروني</label>
+                <input type="email" id="driverEmail" placeholder="أدخل البريد الإلكتروني">
+            </div>
+
+            <div class="form-group">
+                <label for="driverVehicle">نوع المركبة</label>
+                <select id="driverVehicle">
+                    <option value="bike">دراجة نارية</option>
+                    <option value="car">سيارة</option>
+                    <option value="bicycle">دراجة هوائية</option>
+                </select>
+            </div>
+
+            <button class="btn" style="background:var(--secondary-color)" onclick="registerDriver()">
+                <i class="fas fa-user-plus"></i> تسجيل الدخول
+            </button>
+        </div>
+
+        <div id="driverDashboard" style="display: none;">
+            <div class="stats-container">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalOrders">0</div>
+                    <div class="stat-label">الطلبات اليوم</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="completedOrders">0</div>
+                    <div class="stat-label">المكتملة</div>
+                </div>
+            </div>
+
+            <h3>🚚 الطلبات المتاحة</h3>
+            <div id="availableOrders"></div>
+
+            <h3 style="margin-top: 20px;">📋 طلباتي الحالية</h3>
+            <div id="myOrders"></div>
+
+            <button class="btn" style="background:var(--warning-color); margin-top: 15px;" onclick="logoutDriver()">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+
+    <!-- واجهة المدير -->
+    <div id="adminSection" class="app-section">
+        <div id="adminAlert" class="alert"></div>
+
+        <div id="adminAuth">
+            <div class="form-group">
+                <label for="adminUser">اسم المستخدم</label>
+                <input type="text" id="adminUser" placeholder="اسم المستخدم">
+            </div>
+
+            <div class="form-group">
+                <label for="adminPass">كلمة المرور</label>
+                <input type="password" id="adminPass" placeholder="كلمة المرور">
+            </div>
+
+            <button class="btn" style="background:var(--primary-color)" onclick="checkAdminLogin()">
+                <i class="fas fa-sign-in-alt"></i> دخول الإدارة
+            </button>
+            <p style="text-align: center; margin-top: 10px; color: #999; font-size: 12px;">
+                اسم المستخدم: admin | كلمة المرور: password123
+            </p>
+        </div>
+
+        <div id="adminDashboard" style="display: none;">
+            <div class="stats-container">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalOrdersAdmin">0</div>
+                    <div class="stat-label">إجمالي الطلبات</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="totalDrivers">0</div>
+                    <div class="stat-label">عدد الموصلين</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="totalEarnings">0</div>
+                    <div class="stat-label">الإيرادات</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="activeOrders">0</div>
+                    <div class="stat-label">طلبات نشطة</div>
+                </div>
+            </div>
+
+            <h3>📊 الطلبات الحالية</h3>
+            <div id="ordersList"></div>
+
+            <h3 style="margin-top: 20px;">👥 الموصلون المسجلون</h3>
+            <div id="driversList"></div>
+
+            <div id="map"></div>
+
+            <button class="btn" style="background:var(--warning-color); margin-top: 15px;" onclick="logoutAdmin()">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
